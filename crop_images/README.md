@@ -8,8 +8,9 @@ You can apply the script to multiple image frames at a time.
 
 A few Warnings:
 
-- The script only works correctly for images that are used only once in the document or if all usages have the same crop and frame size.
-- Images with the same name in the target will be overwritten.
+- Each processed frame receives its own output file, so frames can reuse the same source image with different crops.
+- Existing files in the target folder are not overwritten. Output names include a frame identifier and, when needed, a numbered suffix. Long source stems are shortened on UTF-8 character boundaries to keep filenames within 255 bytes, preserving the extension.
+- Running the script again creates additional output files; it does not replace or remove earlier derivatives.
 - The target resolution is 300 DPI. You need to modify the script to have a different one.
 
 This script main usage is with a collection of images:
@@ -73,3 +74,7 @@ Some ideas for future developments
   - the target folder,
   - the name of the venv folder,
   - the target DPI.
+
+## Regression tests
+
+With Pillow installed, run `python3 -m unittest discover -s . -p test_crop_images.py`. These tests use synthetic PNGs and an explicitly mocked Scribus API to check distinct crops, existing-file preservation, long Unicode filenames and failed-save cleanup. They do not replace testing inside Scribus.

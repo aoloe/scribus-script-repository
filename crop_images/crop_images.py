@@ -8,6 +8,7 @@ import importlib.util
 import site
 
 import math
+import hashlib
 
 try:
     import scribus # pylint: disable=import-error
@@ -152,8 +153,30 @@ def crop_image(item, Image, ImageOps):
     if not target_path.is_dir():
         target_path.mkdir()
 
-    target_file = target_path / Path(image_filename).name
-    image.save(target_file)
+    # Each frame needs its own derivative; never replace an existing file.
+    source_path = Path(image_filename)
+    frame_id = hashlib.sha256(str(item).encode('utf-8')).hexdigest()[:12]
+    output_format = Image.registered_extensions()[source_path.suffix.lower()]
+    attempt = 0
+    while True:
+        number = '' if attempt == 0 else f'-{attempt}'
+        suffix = f'-frame-{frame_id}{number}{source_path.suffix}'
+        # Leave space for the suffix within a 255-byte filename component.
+        stem_bytes = source_path.stem.encode('utf-8')[:255 - len(suffix.encode('utf-8'))]
+        stem = stem_bytes.decode('utf-8', errors='ignore')
+        target_file = target_path / f'{stem}{suffix}'
+        try:
+            output = target_file.open('xb')
+        except FileExistsError:
+            attempt += 1
+            continue
+        try:
+            with output:
+                image.save(output, format=output_format)
+        except Exception:
+            target_file.unlink()
+            raise
+        break
     scribus.loadImage(str(target_file), item)
 
     # Adjust the crop box
